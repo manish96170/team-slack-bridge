@@ -7,6 +7,10 @@ why; this file is deliberately *not* a decisions log.
 
 ## Near-term (natural next steps from where things are)
 
+- **Lists and channel tools (0.1.36)** — follow up the local release with an
+  opt-in test on a paid sandbox workspace. Verify cursor pagination, typed
+  cell updates, channel visibility and behavior when only read scopes are granted.
+
 - **Idle-session cleanup** — an explicit reaper (cron-friendly, like
   `cli/daemon.js start` already is) that closes ACP sessions idle past some
   configurable threshold, freeing the backend connection. The `TODO.md` gap this

@@ -106,8 +106,9 @@ test('read tools default to the human token and echo the token source; bot is ex
 test('manifest and user-token OAuth request every scope the feature tools need', () => {
   const required = {
     user: ['calls:read', 'calls:write', 'canvases:read', 'canvases:write', 'pins:read', 'pins:write', 'bookmarks:read', 'bookmarks:write',
-      'reminders:read', 'reminders:write', 'usergroups:read', 'files:read', 'users.profile:write', 'users:write', 'dnd:read', 'dnd:write', 'users:read'],
-    bot: ['files:read', 'usergroups:read', 'users:read'],
+      'reminders:read', 'reminders:write', 'usergroups:read', 'files:read', 'users.profile:write', 'users:write', 'dnd:read', 'dnd:write', 'users:read',
+      'lists:read', 'lists:write', 'channels:write', 'groups:write', 'emoji:read'],
+    bot: ['files:read', 'usergroups:read', 'users:read', 'emoji:read'],
   }
   for (const scope of required.user) {
     assert.ok(manifest.oauth_config.scopes.user.includes(scope), `manifest user ${scope}`)

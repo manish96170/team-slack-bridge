@@ -55,7 +55,8 @@
         "users:read",
         "users:read.email",
         "files:read",
-        "usergroups:read"
+        "usergroups:read",
+        "emoji:read"
       ],
       "user": [
         "chat:write",
@@ -91,7 +92,12 @@
         "users.profile:write",
         "users:write",
         "dnd:read",
-        "dnd:write"
+        "dnd:write",
+        "channels:write",
+        "groups:write",
+        "emoji:read",
+        "lists:read",
+        "lists:write"
       ]
     }
   },

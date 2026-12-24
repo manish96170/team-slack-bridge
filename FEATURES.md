@@ -3,6 +3,28 @@
 This repo has one rule for optional surfaces: default off unless the feature is needed
 and the Slack app/config pieces are deliberately enabled.
 
+## Lists, channels and custom emoji (0.1.36)
+
+Use these tools through local stdio MCP, the loopback MCP daemon or `cli/tool.js`.
+They are unavailable on the hosted profile. Reauthorize each affected identity
+after changing scopes. Existing tokens retain their previous grants.
+
+| Tool | Actions | OAuth scopes |
+| --- | --- | --- |
+| `slack_lists` | `create`, `update`, `items_list`, `item_info`, `item_create`, `items_update` | User `lists:read` for reads and `lists:write` for writes; paid Slack plan required |
+| `slack_create_channel` | Create a public or private channel without invitations | User `channels:write` (public) or `groups:write` (private) |
+| `slack_channel_members` | Page through member IDs by channel ID | `channels:read` or `groups:read` |
+| `slack_search_emoji` | Search custom emoji names by substring | `emoji:read` |
+
+Member and emoji reads default to the user. Set `tokenSource: "bot"` explicitly
+to use the bot's permissions. For list items, follow `response_metadata.next_cursor`;
+for channel members, follow `nextCursor`. Stop when the cursor is empty.
+
+Preview each write with `dryRun: true`. Show the workspace, identity and exact
+changes, then obtain approval before using `confirm: true`. Inspect the affected
+list or channel before retrying an `outcomeUnknown` result. List columns can be
+defined at creation. `items_update` changes up to 100 cells per request.
+
 ## Required baseline
 
 Runtime:
@@ -1072,18 +1094,21 @@ for the app (`api.slack.com/apps` → Manage Distribution), since two unrelated 
 orgs are never automatically allowed to share one app install. Once that's on:
 
 ```bash
-node cli/tenants.js add TACME
-TSB_HOME=~/.team-slack-bridge/tenants/TACME node get-workspace-token.js
+# Prepare an isolated directory and private .env with the app client ID and
+# client secret first. Replace the example workspace and app IDs below.
+target="$HOME/.team-slack-bridge/tenants/TACME"
+node get-workspace-token.js --home "$target" --expected-team-id TACME --expected-app-id A123ABC
 
 # equivalent from a global npm install:
-tsb-tenants add TACME
-TSB_HOME=~/.team-slack-bridge/tenants/TACME tsb-get-workspace-token
+tsb-get-workspace-token --home "$target" --expected-team-id TACME --expected-app-id A123ABC
 ```
 
 `get-workspace-token.js` is `get-user-token.js`'s bot-token counterpart — same local
 HTTPS listener (`core/local-tls.js`, below), reads the requested bot scopes straight
 from `config/slack-app-manifest.template.json` so there's one source of truth, and
-writes `SLACK_BOT_TOKEN` into whichever `.env` the current `TSB_HOME` points at.
+writes `SLACK_BOT_TOKEN` to the specified home's `.env` after checking both IDs.
+Starting in 0.1.36 all three flags are required. The installer refuses to replace
+an existing bot token. Register the verified home separately with `cli/tenants.js`.
 Open the printed authorize URL in a browser logged into the *target* workspace, not
 this one.
 

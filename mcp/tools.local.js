@@ -97,6 +97,8 @@ import { recordLocalAudit } from '../core/local-audit.js'
 import { isTrackingEnabled, echoBotSendToSender, propagateUpdateToTracking, propagateDeleteToTracking } from '../core/tracking.js'
 import { schemas } from './schema.js'
 import { featureTools } from './tools.features.js'
+import { listTools } from './tools.lists.js'
+import { channelTools } from './tools.channel-tools.js'
 import { applyLinkSupport } from './links.js'
 
 // Surfaced in the MCP `initialize` response's `instructions` field (D67, on
@@ -135,7 +137,11 @@ export const MCP_INSTRUCTIONS =
   'request, never as a side effect of another task. Deleting a canvas and reminding another user need confirm:true ' +
   'after the human approved that exact action. Huddles cannot be started, joined, recorded or transcribed through ' +
   'Slack: slack_huddle_status only reports who is in one, and slack_call registers a call hosted elsewhere — never ' +
-  'claim to have joined or recorded a huddle. Tools that address one message accept a pasted Slack permalink as ' +
+  'claim to have joined or recorded a huddle. Creating a channel or changing a Slack List can be visible to others. ' +
+  'Before setting confirm:true for slack_create_channel or any slack_lists write, show the exact workspace, ' +
+  'acting identity, operation and contents, and obtain explicit approval for that exact action. A preview or ' +
+  'prior general request is not approval. If a write has an unknown outcome, inspect before retrying. ' +
+  'Tools that address one message accept a pasted Slack permalink as ' +
   '`link`; the link\'s workspace is not checked against the active account, so confirm they match before acting.'
 
 const baseTools = {
@@ -662,4 +668,4 @@ const baseTools = {
 // D72: the feature tools (mcp/tools.features.js) join the base registry, then every
 // tool that addresses one message/thread gains an optional Slack permalink
 // `link` argument (mcp/links.js).
-export const tools = applyLinkSupport({ ...baseTools, ...featureTools })
+export const tools = applyLinkSupport({ ...baseTools, ...featureTools, ...listTools, ...channelTools })

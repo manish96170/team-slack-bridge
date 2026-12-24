@@ -108,6 +108,39 @@ terminal, an MCP client, or `skill/SKILL.md`.
 | **Local HTTPS for OAuth callbacks** | Self-signed cert for `localhost`, generated on demand — required by Slack's Public Distribution checklist | `cli/tls.js` | (setup step, "One-time setup" above) |
 | **Install health** | Reports token presence/validity and feature status without ever printing a secret | `cli/doctor.js` | Health checks |
 
+### Lists, channels, emoji and members
+
+The local MCP tools `slack_lists`, `slack_create_channel`, `slack_search_emoji`, and
+`slack_channel_members` are also available through `cli/tool.js` and the local HTTP
+MCP daemon. For example:
+
+```bash
+node cli/tool.js slack_lists --args '{"action":"create","name":"Sprint tasks"}' --company work --dry-run
+node cli/tool.js slack_create_channel --args '{"name":"release-planning","isPrivate":true}' --company work --dry-run
+node cli/tool.js slack_search_emoji --args '{"query":"celebration"}' --company work --json
+node cli/tool.js slack_channel_members --args '{"channel":"C0123ABC"}' --company work --json
+```
+
+List creation, metadata changes, row creation and cell updates, and channel creation
+are visible actions: preview the exact request and obtain explicit approval for the
+workspace, acting identity and contents before passing `confirm:true`. Channel creation
+never invites users or posts messages. If a write reports `outcomeUnknown`, inspect the
+target before retrying. Lists require a paid Slack workspace. Slack's documented List
+API supports defining columns at creation and updating cell values, but does not offer
+an endpoint to edit existing column definitions. List and member reads support cursor
+pagination; follow the returned cursor until it is empty.
+
+These tools are **local only**. The HTTP MCP daemon listens on loopback for trusted
+native MCP clients, and rejects browser-origin requests; it is not a browser UI and must
+not be exposed to the internet. The separate hosted Slackbot MCP profile does not expose
+the tools. List and channel writes use the authorized user only; emoji and member reads
+default to that user, with explicit bot-token selection and no identity fallback.
+
+The template and user OAuth helper request `lists:read`, `lists:write`,
+`channels:write`, `groups:write` and `emoji:read` for these tools; bot emoji reads also
+need `emoji:read`. Existing apps and tokens must be updated and reauthorized separately;
+editing the local template does not change a live app.
+
 ## Capabilities at a glance
 
 Finer-grained defaults for the capabilities above — which identity sends by default,
@@ -492,8 +525,9 @@ machine.
    Let's Encrypt genuinely cannot help here since it only certifies domains it can
    verify over the public internet, which `localhost` isn't). Your browser will show a
    one-time "not private" warning the first time it hits `https://localhost:8917/callback`
-   — expected for a self-signed cert, safe to proceed past. To skip that warning
-   entirely, install [mkcert](https://mkcert.dev) (free) and set
+    — expected for a self-signed cert. Only proceed if you have verified that the
+    address is exactly your local callback and you understand the warning. To avoid
+    the warning, install [mkcert](https://mkcert.dev) (free) and set
    `SLACK_LOCAL_TLS_CERT`/`SLACK_LOCAL_TLS_KEY` in `.env` to its output instead of
    letting this repo generate its own. To generate (or just locate) that cert on its
    own, without running a full OAuth flow:
@@ -509,23 +543,25 @@ activated (Manage Distribution → Public Distribution), you can install the *sa
 into a different workspace — even one in a completely separate Slack org — without
 creating a second app or redoing scopes:
 
-```bash
-# from a git clone
-node cli/tenants.js add <TEAM_ID>                              # prints a home dir
-TSB_HOME=<printed home> node get-workspace-token.js            # bot-token install flow
+Create a separate, access-restricted home with its own `.env` containing this app's
+client ID and client secret. Do not paste either credentials or callback URLs into chat.
+The `.env` must not already contain a bot token: the installer refuses to replace one.
+Then, from a git clone, run:
 
-# from a global npm install
-tsb-tenants add <TEAM_ID>                                      # prints a home dir
-TSB_HOME=<printed home> tsb-get-workspace-token                # bot-token install flow
+```bash
+node get-workspace-token.js --home /absolute/path/to/isolated-home \
+  --expected-team-id <TEAM_ID> --expected-app-id <APP_ID>
 ```
 
-Open the printed authorize URL **while logged into the target workspace** and approve
-— `get-workspace-token.js` captures the resulting bot token straight into that tenant's
-own `.env` (same local-HTTPS pattern as `get-user-token.js` above), ready for
-`core/tenancy.js`'s `tenancyMode:"multi"` to resolve by `team_id`. See `cli/tenants.js`'s
-own header and `ROADMAP.md`'s "Multi-tenancy as a configurable deployment mode" for the
-full picture — this covers hand-provisioned installs; a self-serve "Add to Slack" flow
-remains deliberately deferred until an actual company asks for it.
+For a global install, use `tsb-get-workspace-token` with the same arguments. The helper
+requires the app's registered `https://localhost:8917/callback` redirect, a private
+local HTTPS listener, and explicitly checks the returned workspace and app identities
+before saving the bot token to that home. Open the printed authorize URL **while logged
+into the target workspace**, confirm the workspace, and approve only the intended app.
+Treat the full authorization URL as private; never share callback URLs or codes. This
+bot-only flow does not obtain a user token or automatically add an account/tenant to
+the registry. If needed, register the verified home separately with `cli/accounts.js`
+or `cli/tenants.js`. Hosted self-serve installation remains a separate feature.
 
 ## Database retention (PLAN D63)
 
